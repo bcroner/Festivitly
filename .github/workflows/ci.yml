@@ -7,20 +7,26 @@ on:
     branches: [ main ]
 
 jobs:
-  build-broadcaster:
-    name: Build C++20 Broadcaster (${{ matrix.os }})
+  build-host-tools:
+    name: Build C++20 Host & VENTUNO Q Bridge (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
         os: [ ubuntu-latest, macos-latest ]
     steps:
       - uses: actions/checkout@v4
-      - name: Configure & Build
+      - name: Build UDP Broadcaster
         run: |
           cmake -S brain/broadcaster -B build-broadcaster
           cmake --build build-broadcaster -j
-      - name: Syntax Check Python Director
-        run: python3 -m py_compile brain/motion_planner/show_director.py
+      - name: Build VENTUNO Q Shared Bridge
+        run: |
+          cmake -S brain/ventuno_host -B build-ventuno
+          cmake --build build-ventuno -j
+      - name: Syntax Check Python Directors
+        run: |
+          python3 -m py_compile brain/motion_planner/show_director.py
+          python3 -m py_compile brain/ventuno_host/ventuno_director.py
 
   build-firmware:
     name: Build ESP-IDF Firmware (${{ matrix.target }})
