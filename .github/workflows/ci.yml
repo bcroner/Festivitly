@@ -1,0 +1,40 @@
+name: Festivitly CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-broadcaster:
+    name: Build C++20 Broadcaster (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ ubuntu-latest, macos-latest ]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure & Build
+        run: |
+          cmake -S brain/broadcaster -B build-broadcaster
+          cmake --build build-broadcaster -j
+      - name: Syntax Check Python Director
+        run: python3 -m py_compile brain/motion_planner/show_director.py
+
+  build-firmware:
+    name: Build ESP-IDF Firmware (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:v5.3.1
+    strategy:
+      matrix:
+        target: [ esp32c6, esp32s3 ]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set Target & Build
+        run: |
+          . /opt/esp/idf/export.sh
+          cd firmware/esp32_controller
+          idf.py set-target ${{ matrix.target }}
+          idf.py build

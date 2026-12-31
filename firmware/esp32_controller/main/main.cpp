@@ -9,6 +9,7 @@
 #include "esp_timer.h"
 #include "driver/i2c_master.h"
 
+#include "board_pins.hpp"
 #include "rmt_rgbw.hpp"
 #include "pca9685_kinematics.hpp"
 #include "udp_sync.hpp"
@@ -39,8 +40,8 @@ extern "C" void app_main(void) {
 
     i2c_master_bus_config_t i2c_cfg = {
         .i2c_port = I2C_NUM_0,
-        .sda_io_num = GPIO_NUM_6,
-        .scl_io_num = GPIO_NUM_7,
+        .sda_io_num = festivitly::board::kI2cSdaPin,
+        .scl_io_num = festivitly::board::kI2cSclPin,
         .clk_source = I2C_CLK_SRC_DEFAULT,
         .glitch_ignore_cnt = 7,
         .flags = { .enable_internal_pullup = true }
@@ -52,7 +53,7 @@ extern "C" void app_main(void) {
     ESP_ERROR_CHECK(servos.init(i2c_bus));
 
     constexpr std::size_t kPixels = 60;
-    festivitly::RmtRgbwStrip<kPixels> strip(GPIO_NUM_8);
+    festivitly::RmtRgbwStrip<kPixels> strip(festivitly::board::kRmtLedPin);
     ESP_ERROR_CHECK(strip.init());
 
     festivitly::UdpSyncReceiver udp;
@@ -60,7 +61,7 @@ extern "C" void app_main(void) {
         ESP_LOGE(TAG, "Failed to bind UDP sync port 5568");
     }
 
-    ESP_LOGI(TAG, "Festivitly C++20 Node Online (AGPL-3.0-or-later)");
+    ESP_LOGI(TAG, "Festivitly C++20 Node Online [%s] (AGPL-3.0-or-later)", festivitly::board::kBoardName);
 
     festivitly::SyncPacket pkt{};
     int64_t last_us = esp_timer_get_time();
@@ -81,6 +82,6 @@ extern "C" void app_main(void) {
         }
 
         servos.step(dt);
-        vTaskDelay(pdMS_TO_TICKS(20)); // 50 Hz servo update cadence
+        vTaskDelay(pdMS_TO_TICKS(20));
     }
 }
